@@ -1,37 +1,31 @@
-// Usturoi Flavius-Gabriel, 336CC
-// Tema 3 - Parallel hashtable
+// GPU HashTable
 
 
-				IMPLEMENTARE
+				IMPLEMENTATION
 
-	In clasa GpuHashTable am definit trei campuri private si anume 'hashTable',
-ce este un vector de perechi de tipul cheie-valoare, 'tableSize' ce reprezinta di-
-mensiunea maxima curenta a tabelei si 'insertedPairsNo', fiind o variabila utila
-calcularii factorului de incarcare, in caz ca avem nevoie sa redimensionam tabela
-de hash. Tot in 'gpu_hashtable.hpp' se afla si macro-ul care calculeaza functia
-de hash. In implementarea mea, am ales sa folosesc 3 functii auxiliare de forma
-a * x + b, unde a si b sunt doua numere prime mari. Functia hash rezultat este
-data de suma celor 3 functii auxiliare modulo 'tableSize', pentru a ne asigura ca
-nu iesim din limitele tabelei.
-	In 'gpu_hashtable.cu' se afla doar functiile deja existente in schelet.
-Rolul lor principal, dupa cum le sugereaza si numele, este de a aloca memorie
-pe CPU sau GPU (dupa caz) pentru tabela de hash, pentru vectorii de chei si valori,
-copierea valorilor de pe Host pe Device si invers, calculul numarului de blocuri
-si numarului de thread-uri per block, lansarea efectiva a kernel-urilor pentru
-efectuarea operatiilor de insert/get/reshape, eliberarea memoriei si returnarea
-rezultatelor. Majoritatea functiilor CUDA de lucru cu memoria sunt verificate
-cu macro-ul DIE pentru a evita comportamentele nedefinite.
-	In 'gpu_kernels.cu' se afla cele trei kernel-uri lansate de catre
-insert/get/reshape din 'gpu_hashtable.cu'. Toate trei functioneaza pe acelasi
-principiu si anume linear probing intr-o bucla infinita. Se calculeaza hash(key),
-se face un compare-and-swap atomic cu valorile deja existente in tabela, se inse-
-reaza o noua intrare sau se face update la cheie, ori se trece la urmatorul slot
-liber daca este cazul. Se garanteaza iesirea din bucla datorita loadFactor-ului
-care nu va fi niciodata 100%.
-	Am adaugat comentarii suplimentare si in surse pentru o intelegere mai buna
-a codului.
+	In the GpuHashTable class, I have defined three private fields,
+namely 'hashTable', which is a vector of key-value pairs, 'tableSize'
+which represents the current maximum size of the table, and 'insertedPairsNo',
+which is a useful variable for calculating the load factor, in case we need to
+resize the hash table. Also in 'gpu_hashtable.hpp' is the macro that calculates
+the hash function. In my implementation, I have chosen to use 3 auxiliary
+functions of the form a * x + b, where a and b are two large prime numbers.
+The resulting hash function is given by the sum of the 3 auxiliary functions
+modulo 'tableSize', to ensure that we do not exceed the limits of the table.
+	In 'gpu_hashtable.cu' there are functions that allocate memory
+on the CPU or GPU (as appropriate) for the hash table, for the key and value vectors,
+copying values from Host to Device and vice versa, calculating the number of blocks
+and the number of threads per block, effectively launching kernels to perform
+insert/get/reshape operations, free memory and return the results. Most CUDA memory-working
+functions are checked with the DIE macro to avoid undefined behaviors.
+	In 'gpu_kernels.cu' are the three kernels launched by insert/get/reshape
+from 'gpu_hashtable.cu'. All three work on the same principle, namely linear
+probing in an infinite loop. The hash(key) is calculated, an atomic compare-and-swap
+is made with the values already in the table, a new entry is inserted or the key
+is updated, or the next free slot is moved if necessary. Exiting the loop is
+guaranteed due to the loadFactor which will never be 100%.
 
-				REZULTATE
+				RESULTS
 
 ------- Test T1 START   ----------
 
@@ -149,18 +143,10 @@ AVG_INSERT: 64 M/sec,   AVG_GET: 116 M/sec,     MIN_SPEED_REQ: 50 M/sec
 
 ------- Test  T6 END    ----------       [ OK RESULT:  10  pts ]
 
-	Se observa faptul ca vitezele obtinute sunt considerabil mai mari decat mini-
-mul necesar, iar INSERT dureaza mai mult decat GET, in mod asteptat. De asemenea, fac-
-torul de incarcare se apropie de maximul admis (in implementarea mea fiind de 90%)
-ceea ce consider a fi un lucru bun, deoarece nu ne dorim sa alocam multa memorie pentru
-o tabela daca aceasta ar fi mereu ocupata doar in proportie de 40-50%. In cazul depasirii
-factorului de incarcare maxim, se incearca marirea tabelei cu un factor cat mai mic (pentru
-a nu lasa spatiu nefolosit daca ulterior vom mai insera putine perechi in tabela). In
-urma efectuarii mai multor teste, cel mai mic factor pe care l-am putut obtine a fost
-de 1.5.
-
-RESURSE UTILIZATE:
-	- atomicCAS: https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomiccas
-	- atomicExch: https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#atomicexch
-	- Laboratorul 7 de ASC pentru calculul ID-urilor de thread, al numarului de blocuri, al
-numarului de thread-uri per block etc
+	It is observed that the speeds obtained are considerably higher than the minimum
+required, and INSERT takes longer than GET, as expected. Also, the load factor is
+approaching the maximum allowed (in my implementation it is 90%), which I consider to be a
+good thing, because we do not want to allocate a lot of memory for a table if it is always
+only 40-50% occupied. In case of exceeding the maximum load factor, we try to increase the
+table by a factor as small as possible (in order not to leave unused space if we later insert
+a few pairs into the table). After performing several tests, the smallest factor we could obtain was 1.5.
